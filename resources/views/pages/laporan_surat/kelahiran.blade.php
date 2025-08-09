@@ -1,0 +1,96 @@
+@extends('layouts.app')
+
+@section('content')
+    <div class="container">
+        <!-- Heading -->
+        <div class="d-sm-flex align-items-center justify-content-between mb-4">
+            <h4 class="h4 mb-0 text-gray-800">
+                <i class="fas fa-file-alt"></i> Laporan Surat Keterangan Kelahiran
+            </h4>
+        </div>
+
+        <div class="card shadow">
+            <div class="card-body">
+                {{-- Baris Atas: Filter, Cetak, dan Pencarian --}}
+                <div class="d-flex align-items-end justify-content-between flex-wrap mb-3" style="gap: 10px;">
+                    {{-- Kiri: Filter, Reset, Cetak --}}
+                    <div class="d-flex align-items-end flex-wrap" style="gap: 10px;">
+                        {{-- Tahun --}}
+                        <select id="filter_year" class="form-control form-control-sm" style="width: 150px;">
+                            <option value="">Semua Tahun</option>
+                            @for ($year = now()->year; $year >= 2015; $year--)
+                                <option value="{{ $year }}">{{ $year }}</option>
+                            @endfor
+                        </select>
+
+                        {{-- Filter --}}
+                        <button id="filter" class="btn btn-sm btn-primary">
+                            <i class="fas fa-filter"></i> Filter
+                        </button>
+
+                        {{-- Reset --}}
+                        <button id="reset" class="btn btn-sm btn-warning">
+                            <i class="fas fa-sync-alt"></i> Reset
+                        </button>
+
+                        {{-- Cetak --}}
+                        <form id="cetak-form" method="GET" action="{{ route('laporan-surat.kelahiran.cetak') }}"
+                            target="_blank">
+                            <input type="hidden" name="search" id="cetak-search">
+                            <input type="hidden" name="year" id="cetak-year">
+                            <button type="submit" class="btn btn-sm btn-secondary shadow-sm">
+                                <i class="fas fa-print fa-sm text-white-50"></i> Cetak Data
+                            </button>
+                        </form>
+                    </div>
+
+                    {{-- Kanan: Input Pencarian --}}
+                    <div>
+                        <input type="text" id="search" class="form-control form-control-sm"
+                            placeholder="Cari nama, NIK, atau No. Surat..." style="width: 250px;">
+                    </div>
+                </div>
+
+                <!-- Tabel -->
+                <div id="table-data">
+                    @include('pages.laporan_surat.kelahiran-table', ['surat' => $surat])
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection
+
+@push('scripts')
+    <script>
+        function loadFilteredData() {
+            let search = $('#search').val();
+            let year = $('#filter_year').val();
+
+            $('#cetak-search').val(search);
+            $('#cetak-year').val(year);
+
+            $.ajax({
+                url: "{{ route('laporan-surat.kelahiran') }}",
+                type: "GET",
+                data: {
+                    search,
+                    year
+                },
+                success: function(res) {
+                    $('#table-data').html(res);
+                },
+                error: function() {
+                    alert("Gagal memuat data.");
+                }
+            });
+        }
+
+        $('#filter').on('click', loadFilteredData);
+        $('#search').on('keyup', loadFilteredData);
+        $('#reset').on('click', function() {
+            $('#search').val('');
+            $('#filter_year').val('');
+            loadFilteredData();
+        });
+    </script>
+@endpush
